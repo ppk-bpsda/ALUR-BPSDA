@@ -236,7 +236,12 @@ export function susunRencana(baris: BarisFile[], ref: DataAcuan, tahapan: string
     // --- id_rekening (bila berkas berasal dari unduhan format)
     const idFile = norm(b.id_rekening);
     const rekDariId = idFile ? rekById.get(idFile) : undefined;
-    if (idFile && !rekDariId) galat.push(`id_rekening '${idFile}' tidak ditemukan di database (kolom ini jangan diubah/ditempel dari file lain)`);
+    // id_rekening yang tidak dikenal (umumnya berkas tahun anggaran sebelumnya) diabaikan:
+    // baris dicocokkan lewat kode rekening + sumber dana, dan wajib dikonfirmasi.
+    if (idFile && !rekDariId) {
+      peringatan.push("id_rekening bukan milik tahun anggaran ini -- diabaikan, dicocokkan lewat kode rekening + sumber dana.");
+      perluKonfirmasi = true;
+    }
     if (idFile) {
       const pertama = idSudah.get(idFile);
       if (pertama) galat.push(`id_rekening sama dengan baris ${pertama} (baris terduplikasi)`);
@@ -300,7 +305,7 @@ export function susunRencana(baris: BarisFile[], ref: DataAcuan, tahapan: string
     const kelompokFile = rapikanTeks(b.kelompok_belanja);
     let rek = rekDariId;
     let koreksi = false;
-    if (!rek && !idFile && sub) rek = rekByKunci.get(`${sub.id}|${kodeRek}|${lc(sumber)}`);
+    if (!rek && sub) rek = rekByKunci.get(`${sub.id}|${kodeRek}|${lc(sumber)}`);
 
     if (rek && rekDariId && !galat.length) {
       // berkas menunjuk rekening tertentu: setiap beda pada identitas = koreksi master (berlaku untuk SEMUA tahapan)
