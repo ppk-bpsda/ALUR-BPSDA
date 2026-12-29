@@ -120,7 +120,7 @@ export default function RekeningImport({ periode, tahun, tahapan }: { periode: s
           {perluCentang && ringkasan.galat === 0 && (
             <label className="flex items-start gap-2 text-sm text-violet-900 bg-violet-50 border border-violet-200 rounded-lg px-3 py-2 cursor-pointer">
               <input type="checkbox" className="mt-0.5 accent-[#237469]" checked={konfirmasi} onChange={(e) => setKonfirmasi(e.target.checked)} />
-              <span>Saya sudah memeriksa <b>{ringkasan.perluKonfirmasi} baris bertanda ⚠</b> (rekening baru di luar katalog, sumber dana baru untuk kode yang sudah ada, atau koreksi kode/uraian) dan yakin sudah benar.</span>
+              <span>Saya sudah memeriksa <b>{ringkasan.perluKonfirmasi} baris bertanda ⚠</b> (rekening baru di luar katalog, sumber dana baru untuk kode yang sudah ada, koreksi kode/uraian, atau berkas dari tahun lain) dan yakin sudah benar.</span>
             </label>
           )}
 
