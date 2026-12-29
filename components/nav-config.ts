@@ -106,5 +106,4 @@ export const ROUTE_LABELS: Record<string, string> = {
   pengaturan: "Pengaturan",
   periode: "Periode",
   akun: "Akses Aplikasi",
-  "dev-ui": "Komponen UI",
 };

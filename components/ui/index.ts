@@ -4,7 +4,7 @@ export type { ButtonProps, IconButtonProps, ButtonVariant, ButtonSize } from "./
 export { Card, CardHeader } from "./Card";
 export { PageHeader } from "./PageHeader";
 export type { Crumb } from "./PageHeader";
-export { Badge, StatusBadge, STATUS_META } from "./Badge";
+export { Badge } from "./Badge";
 export type { BadgeTone } from "./Badge";
 export { FieldGroup, Input, Select, Textarea } from "./Field";
 export { TableWrap, Table, Th, Td } from "./Table";

@@ -38,25 +38,3 @@ export function Badge({
     </span>
   );
 }
-
-/** SATU-SATUNYA sumber label, warna, dan ikon status pengajuan. */
-export const STATUS_META: Record<
-  string,
-  { label: string; tone: BadgeTone; icon: LucideIcon }
-> = {
-  draft: { label: "Draft", tone: "neutral", icon: Pencil },
-  diajukan: { label: "Diajukan", tone: "warning", icon: Send },
-  disetujui: { label: "Disetujui", tone: "success", icon: CheckCircle2 },
-  dicairkan: { label: "Dicairkan", tone: "info", icon: Banknote },
-  ditolak: { label: "Ditolak", tone: "danger", icon: XCircle },
-};
-
-/** Status dibedakan lewat warna DAN ikon + teks (tidak hanya warna). */
-export function StatusBadge({ status, className }: { status: string; className?: string }) {
-  const meta = STATUS_META[status] ?? STATUS_META.draft;
-  return (
-    <Badge tone={meta.tone} icon={meta.icon} className={className}>
-      {meta.label}
-    </Badge>
-  );
-}

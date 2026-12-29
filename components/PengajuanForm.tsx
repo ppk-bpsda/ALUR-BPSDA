@@ -625,7 +625,7 @@ export default function PengajuanForm({
   );
 
   // Sisa anggaran rekening yang dipilih -- pagu (sesuai tahapan yang
-  // dipilih) dikurangi realisasi lain yang sudah disetujui/dicairkan.
+  // dipilih) dikurangi realisasi lain yang sudah (tahapan setelahnya tidak ikut, sama dengan Rekap).
   // Realisasi diakumulasi dari SEMUA tahapan (murni + pergeseran +
   // perubahan) pada rekening & tahun anggaran yang sama -- bukan cuma
   // dari dpa_id tahapan yang sedang dipilih -- supaya konsisten dengan
@@ -641,15 +641,15 @@ export default function PengajuanForm({
         .from("dpa")
         .select("id")
         .eq("rekening_id", rekeningId)
-        .eq("tahun_anggaran", periode.tahun);
+        .eq("tahun_anggaran", periode.tahun)
+        .in("tahapan", periode.tahapan === "murni" ? ["murni"] : periode.tahapan === "pergeseran" ? ["murni", "pergeseran"] : ["murni", "pergeseran", "perubahan"]);
       const dpaIds = (dpaSerekening ?? []).map((d: any) => d.id);
       if (dpaIds.length === 0) return setSisaAnggaran(null);
 
       const { data: realisasiLain } = await supabase
         .from("pengajuan_belanja")
         .select("id, jumlah_pengajuan")
-        .in("dpa_id", dpaIds)
-        .in("status", ["disetujui", "dicairkan"]);
+        .in("dpa_id", dpaIds);
       const totalRealisasiLain = (realisasiLain ?? [])
         .filter((r: any) => r.id !== pengajuanId)
         .reduce((s: number, r: any) => s + Number(r.jumlah_pengajuan || 0), 0);

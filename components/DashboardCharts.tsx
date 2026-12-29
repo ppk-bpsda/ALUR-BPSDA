@@ -22,7 +22,6 @@ export type DashboardData = {
   bulanan: { label: string; realisasi: number }[];
   triwulan: { label: string; kas: number | null; realisasi: number }[];
   adaKas: boolean;
-  status: { key: string; label: string; jumlah: number; warna: string }[];
   grup: { pptk: Grup[]; kegiatan: Grup[]; subkegiatan: Grup[] };
   komposisi: { kelompok: { nama: string; nilai: number }[]; sumber: { nama: string; nilai: number }[] };
   perhatian: { tingkat: "merah" | "kuning" | "biru"; teks: string; href: string }[];
@@ -151,7 +150,7 @@ function TrenRealisasi({ d }: { d: DashboardData }) {
       sub={mode === "bulan" ? "Batang = realisasi per bulan; garis = kumulatif terhadap pagu vs laju ideal" : "Rencana anggaran kas vs realisasi per triwulan"}
       aksi={<Seg nilai={mode} onUbah={setMode} pilihan={[{ v: "bulan", l: "Per bulan" }, { v: "triwulan", l: "Per triwulan" }]} />}
     >
-      {!adaData ? <Kosong teks="Belum ada realisasi (pengajuan berstatus Dicairkan)." /> : (
+      {!adaData ? <Kosong teks="Belum ada realisasi (belum ada pengajuan yang diinput)." /> : (
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
             {mode === "bulan" ? (
@@ -181,51 +180,6 @@ function TrenRealisasi({ d }: { d: DashboardData }) {
         </div>
       )}
       {mode === "triwulan" && !d.adaKas && <p className="text-xs text-slate-400 mt-2">Isi menu Anggaran Kas untuk menampilkan rencana kas per triwulan.</p>}
-    </Panel>
-  );
-}
-
-// =================================================================
-// 3. DONUT STATUS PENGAJUAN (klik = buka daftar)
-// =================================================================
-function DonutStatus({ d }: { d: DashboardData }) {
-  const router = useRouter();
-  const total = d.status.reduce((s, x) => s + x.jumlah, 0);
-  const [aktif, setAktif] = useState<number | null>(null);
-  const data = d.status.filter((s) => s.jumlah > 0);
-  return (
-    <Panel judul="Status Pengajuan" sub="Klik bagian donat atau daftar untuk membuka dokumennya">
-      {total === 0 ? <Kosong teks="Belum ada pengajuan pada periode ini." /> : (
-        <>
-          <div className="relative h-44">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie data={data} dataKey="jumlah" nameKey="label" innerRadius="62%" outerRadius="92%" paddingAngle={2} stroke="none"
-                  onMouseEnter={(_, i) => setAktif(i)} onMouseLeave={() => setAktif(null)}
-                  onClick={(e: any) => router.push(`/pengajuan?status=${e.key}`)} cursor="pointer">
-                  {data.map((s, i) => <Cell key={s.key} fill={s.warna} opacity={aktif === null || aktif === i ? 1 : 0.45} />)}
-                </Pie>
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <p className="font-serif text-2xl text-slate-900">{aktif !== null ? data[aktif].jumlah : total}</p>
-              <p className="text-[11px] text-slate-500">{aktif !== null ? data[aktif].label : "dokumen"}</p>
-            </div>
-          </div>
-          <ul className="mt-2 space-y-1">
-            {d.status.map((s) => (
-              <li key={s.key}>
-                <Link href={`/pengajuan?status=${s.key}`} className="flex items-center gap-2 rounded-md px-2 py-1 text-xs hover:bg-slate-50">
-                  <i className="h-2.5 w-2.5 rounded-full" style={{ background: s.warna }} />
-                  <span className="flex-1 text-slate-600">{s.label}</span>
-                  <b className="text-slate-900">{s.jumlah}</b>
-                  <span className="w-9 text-right text-slate-400">{total ? Math.round((s.jumlah / total) * 100) : 0}%</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
     </Panel>
   );
 }
@@ -368,8 +322,7 @@ export default function DashboardCharts({ data }: { data: DashboardData }) {
         <GaugeSerapan d={data} />
         <TrenRealisasi d={data} />
       </div>
-      <div className="grid lg:grid-cols-3 gap-5">
-        <DonutStatus d={data} />
+      <div className="grid lg:grid-cols-2 gap-5">
         <KomposisiPagu d={data} />
         <Perhatian d={data} />
       </div>
