@@ -23,7 +23,7 @@ export default async function RekapPage() {
           Tahun Anggaran {tahun}, Tahapan {tahapanLabel(tahapan)}. Pagu mengikuti tahapan yang dipilih, sedangkan
           Realisasi mengakumulasi tahapan sebelumnya sampai dengan tahapan ini (Murni saja di tahapan Murni; Murni +
           Pergeseran di tahapan Pergeseran; Murni + Pergeseran + Perubahan di tahapan Perubahan) pada rekening yang
-          sama -- dihitung otomatis dari status pengajuan "dicairkan" saja (belum termasuk yang baru "disetujui").
+          sama -- dihitung otomatis dari seluruh pengajuan yang sudah diinput.
           Sisa = Pagu tahapan ini dikurangi Realisasi akumulasi tsb. Ganti periode lewat menu akun di kanan atas
           untuk melihat tahapan lain.
         </p>

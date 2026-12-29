@@ -81,7 +81,7 @@ export async function buildDokumenData(pengajuanId: string) {
   //     berkali-kali (lihat kolom B di file contoh: 32.429.052 berulang
   //     di 3 baris sebelum berubah jadi 32.100.000 saat tahapan berganti).
   //   - Realisasi Sblm = akumulasi (SUM) seluruh Ajuan Skrg dari SEMUA
-  //     Nota Dinas sebelumnya (disetujui/dicairkan) untuk REKENING yang
+  //     Nota Dinas sebelumnya untuk REKENING yang
   //     sama, DARI TAHAPAN YANG URUTANNYA <= TAHAPAN DOKUMEN INI (bukan
   //     cuma dpa_id yang sama, tapi juga TIDAK ikut tahapan yang lebih
   //     baru) -- lihat tahapanUpTo() di lib/periode.ts. Contoh: dokumen
@@ -105,7 +105,6 @@ export async function buildDokumenData(pengajuanId: string) {
     .eq("dpa.rekening_id", rekeningIdForRealisasi)
     .eq("dpa.tahun_anggaran", tahunAnggaranForRealisasi)
     .in("dpa.tahapan", tahapanUpTo(tahapanDokumenIni))
-    .in("status", ["disetujui", "dicairkan"])
     .neq("id", pengajuanId);
 
   // Hanya hitung baris yang benar-benar terjadi SEBELUM dokumen ini

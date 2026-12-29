@@ -37,7 +37,6 @@ type PengajuanRow = {
   tanggal: string;
   uraian_kegiatan: string;
   metode_pembayaran: string;
-  status?: string;
   nomor_nota_dinas?: string;
   nomor_bukti?: string;
   nama_penerima?: string;
@@ -47,7 +46,6 @@ type PengajuanRow = {
 type RincianRow = { id_sementara: string; nama_item: string; qty: number; satuan: string; harga_satuan: number };
 type PotonganRow = { id_sementara: string; jenis_pajak: string; persentase?: number; nominal: number };
 
-const STATUS_VALID = ["draft", "diajukan", "disetujui", "dicairkan", "ditolak"];
 const TAHAPAN_VALID = ["murni", "pergeseran", "perubahan"];
 
 function excelDateToISO(value: any): string | null {
@@ -199,8 +197,6 @@ export async function POST(req: Request) {
     if (!row.uraian_kegiatan) errors.push("uraian_kegiatan kosong");
     const metode = String(row.metode_pembayaran || "").trim().toUpperCase();
     if (!["LS", "GU"].includes(metode)) errors.push(`metode_pembayaran '${row.metode_pembayaran}' harus LS atau GU`);
-    const status = String(row.status || "dicairkan").trim().toLowerCase() || "dicairkan";
-    if (!STATUS_VALID.includes(status)) errors.push(`status '${row.status}' tidak valid`);
 
     // cocokkan rekening (kode + opsional sumber_dana)
     const kodeRekTrim = String(row.kode_rekening || "").trim();
@@ -324,7 +320,7 @@ export async function POST(req: Request) {
           jumlah_pengajuan: jumlahPengajuan,
           penyedia_id: penyediaId, // diisi ulang saat commit kalau penyediaBaru
           nama_penerima: metode === "GU" ? String(row.nama_penerima || "").trim() || null : null,
-          status,
+          status: "dicairkan",
           metode_pembayaran: metode,
           nomor_nota_dinas: String(row.nomor_nota_dinas || "").trim() || null,
           nomor_bukti: String(row.nomor_bukti || "").trim() || null,

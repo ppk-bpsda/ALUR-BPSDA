@@ -32,7 +32,7 @@ export async function POST(req: Request) {
       nama_penerima: d.nama_penerima,
       cetak_ttd_penerima: d.cetak_ttd_penerima,
       jumlah_pengajuan: d.jumlah_pengajuan, // dihitung ulang di server
-      status: "draft",
+      status: "dicairkan", // setiap input langsung tercatat sebagai realisasi
       metode_pembayaran: d.metode_pembayaran,
       nomor_nota_dinas: d.nomor_nota_dinas,
       nomor_bukti: d.nomor_bukti,

@@ -7,7 +7,7 @@ import { notFound } from "next/navigation";
 // tanpa ini, Next.js bisa menyajikan versi cache dari halaman pratinjau ini,
 // sehingga "Realisasi Sblm" / "Sisa" tidak ikut ter-update walau status
 // pengajuan sebelumnya (di rekening yang sama) sudah diubah jadi
-// disetujui/dicairkan.
+// sudah tersimpan.
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 export const fetchCache = "force-no-store";

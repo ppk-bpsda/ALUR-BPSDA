@@ -38,7 +38,7 @@ export async function muatDataAcuan(supabase: SupabaseClient, tahun: number, tah
     ),
     ambilSemua<any>((a, b) =>
       supabase.from("pengajuan_belanja").select("jumlah_pengajuan, dpa!inner(rekening_id, tahun_anggaran, tahapan)")
-        .eq("dpa.tahun_anggaran", tahun).eq("status", "dicairkan").order("id").range(a, b)
+        .eq("dpa.tahun_anggaran", tahun).order("id").range(a, b)
     ),
     ambilOpsional(() => ambilSemua<any>((a, b) => supabase.from("ref_belanja").select("kode_belanja, nama_belanja").order("kode_belanja").range(a, b))),
     ambilOpsional(() => ambilSemua<any>((a, b) => supabase.from("ref_sumber_dana").select("nama").order("id").range(a, b))),

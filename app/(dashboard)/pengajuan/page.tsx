@@ -6,20 +6,10 @@ import Link from "next/link";
 import { Plus, Upload } from "lucide-react";
 import GenerateButtons from "./GenerateButtons";
 import RowActions from "./RowActions";
-import StatusSelect from "./StatusSelect";
 import PengajuanFilter from "./PengajuanFilter";
-
-const STATUS_LABEL: Record<string, string> = {
-  draft: "Draf",
-  diajukan: "Diajukan",
-  disetujui: "Disetujui",
-  dicairkan: "Dicairkan",
-  ditolak: "Ditolak",
-};
 
 export default async function PengajuanPage(props: {
   searchParams: Promise<{
-    status?: string;
     kegiatan?: string;
     sub_kegiatan?: string;
     rekening?: string;
@@ -30,9 +20,6 @@ export default async function PengajuanPage(props: {
   const searchParams = await props.searchParams;
   const { tahun, tahapan } = await getPeriode();
   const supabase = await createClient();
-  const statusFilter = Object.keys(STATUS_LABEL).includes(searchParams.status || "")
-    ? (searchParams.status as string)
-    : undefined;
   const kegiatanFilter = searchParams.kegiatan || undefined;
   const subKegiatanFilter = searchParams.sub_kegiatan || undefined;
   const rekeningFilter = searchParams.rekening || undefined;
@@ -65,13 +52,12 @@ export default async function PengajuanPage(props: {
   let query = supabase
     .from("pengajuan_belanja")
     .select(
-      "id, nomor_bukti, metode_pembayaran, tanggal, uraian_kegiatan, jumlah_pengajuan, status, dpa:dpa!inner(tahun_anggaran, tahapan, rekening_id, rekening:rekening_belanja!inner(kode_rekening, sub_kegiatan_id, sub_kegiatan:sub_kegiatan!inner(kegiatan_id)))"
+      "id, nomor_bukti, metode_pembayaran, tanggal, uraian_kegiatan, jumlah_pengajuan, dpa:dpa!inner(tahun_anggaran, tahapan, rekening_id, rekening:rekening_belanja!inner(kode_rekening, sub_kegiatan_id, sub_kegiatan:sub_kegiatan!inner(kegiatan_id)))"
     )
     .eq("dpa.tahun_anggaran", tahun)
     .in("dpa.tahapan", tahapanUpTo(tahapan))
     .order("tanggal", { ascending: false })
     .order("id");
-  if (statusFilter) query = query.eq("status", statusFilter);
   if (kegiatanFilter) query = query.eq("dpa.rekening.sub_kegiatan.kegiatan_id", kegiatanFilter);
   if (subKegiatanFilter) query = query.eq("dpa.rekening.sub_kegiatan_id", subKegiatanFilter);
   if (rekeningFilter) query = query.eq("dpa.rekening_id", rekeningFilter);
@@ -82,13 +68,8 @@ export default async function PengajuanPage(props: {
   // semua halaman (PostgREST memotong 1000 baris) -- total & daftar harus lengkap
   const list = await ambilSemua<any>((a, b) => bangunQuery().range(a, b));
 
-  // Nominal Realisasi dari hasil filter yang sedang ditampilkan --
-  // konsisten dengan definisi Realisasi di Dashboard/rekap: hanya
-  // status "dicairkan" yang dihitung terealisasi secara kas.
-  const nominalRealisasi = (list ?? [])
-    .filter((row: any) => row.status === "dicairkan")
-    .reduce((s: number, row: any) => s + Number(row.jumlah_pengajuan || 0), 0);
-  const totalDitampilkan = (list ?? []).reduce((s: number, row: any) => s + Number(row.jumlah_pengajuan || 0), 0);
+  // Setiap pengajuan yang diinput langsung dihitung sebagai realisasi.
+  const nominalRealisasi = (list ?? []).reduce((s: number, row: any) => s + Number(row.jumlah_pengajuan || 0), 0);
 
   return (
     <div className="space-y-4">
@@ -98,9 +79,6 @@ export default async function PengajuanPage(props: {
           <p className="text-sm text-slate-500">
             Tahun Anggaran {tahun}, Tahapan {tahapanLabel(tahapan)} -- dicetak jadi dokumen dari sini.
             Realisasi mengakumulasi tahapan sebelumnya sampai dengan tahapan ini (Murni {"->"} Pergeseran {"->"} Perubahan).
-            {statusFilter && (
-              <> Menampilkan status <span className="font-medium text-slate-700">{STATUS_LABEL[statusFilter]}</span>.</>
-            )}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -125,29 +103,23 @@ export default async function PengajuanPage(props: {
         rekeningList={rekeningList ?? []}
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="bg-emerald-50/60 rounded-xl border border-emerald-200 p-4">
-          <p className="text-xs text-emerald-700/80">Nominal Realisasi (status Dicairkan)</p>
-          <p className="text-xl font-serif text-emerald-800 mt-1">Rp {formatRupiah(nominalRealisasi)}</p>
-          <p className="text-xs text-emerald-700/70 mt-1">dari hasil pencarian/filter saat ini</p>
+      <div className="flex flex-wrap items-end justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-4">
+        <div>
+          <p className="text-sm text-slate-500">Total realisasi sesuai filter</p>
+          <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">Rp {formatRupiah(nominalRealisasi)}</p>
         </div>
-        <div className="bg-white rounded-xl border border-slate-200 p-4">
-          <p className="text-xs text-slate-400">Total Ditampilkan (semua status)</p>
-          <p className="text-xl font-serif text-slate-800 mt-1">Rp {formatRupiah(totalDitampilkan)}</p>
-          <p className="text-xs text-slate-400 mt-1">{(list ?? []).length} baris pengajuan</p>
-        </div>
+        <p className="text-sm text-slate-500">{(list ?? []).length} pengajuan</p>
       </div>
 
       <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
         <table className="w-full text-sm min-w-[900px]">
           <thead>
-            <tr className="text-left text-xs text-slate-400 border-b border-slate-100">
+            <tr className="text-left text-xs text-slate-500 border-b border-slate-200 bg-slate-50">
               <th className="font-medium px-4 py-2.5">Tanggal</th>
               <th className="font-medium px-4 py-2.5">Kode Rekening</th>
               <th className="font-medium px-4 py-2.5">Uraian</th>
               <th className="font-medium px-4 py-2.5">Jumlah</th>
               <th className="font-medium px-4 py-2.5">Tahapan</th>
-              <th className="font-medium px-4 py-2.5">Status</th>
               <th className="font-medium px-4 py-2.5">Metode</th>
               <th className="font-medium px-4 py-2.5">Dokumen</th>
               <th className="font-medium px-4 py-2.5">Aksi</th>
@@ -156,26 +128,23 @@ export default async function PengajuanPage(props: {
           <tbody>
             {(list ?? []).length === 0 && (
               <tr>
-                <td colSpan={9} className="px-4 py-6 text-center text-slate-400 text-sm">
+                <td colSpan={8} className="px-4 py-6 text-center text-slate-400 text-sm">
                   Belum ada pengajuan.
                 </td>
               </tr>
             )}
             {(list ?? []).map((row: any) => (
-              <tr key={row.id} className="border-b border-slate-50 last:border-0">
+              <tr key={row.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50">
                 <td className="px-4 py-3 text-slate-500 text-xs">{row.tanggal}</td>
                 <td className="px-4 py-3 font-mono text-xs text-slate-500">
                   {row.dpa?.rekening?.kode_rekening}
                 </td>
                 <td className="px-4 py-3 text-slate-700 max-w-sm truncate">{row.uraian_kegiatan}</td>
-                <td className="px-4 py-3 text-slate-700">Rp {formatRupiah(row.jumlah_pengajuan)}</td>
+                <td className="px-4 py-3 text-slate-900 font-medium tabular-nums whitespace-nowrap">Rp {formatRupiah(row.jumlah_pengajuan)}</td>
                 <td className="px-4 py-3">
                   <span className="text-[11px] font-medium rounded-full px-2 py-0.5 bg-slate-100 text-slate-600">
                     {tahapanLabel(row.dpa?.tahapan)}
                   </span>
-                </td>
-                <td className="px-4 py-3 text-xs text-slate-500">
-                  <StatusSelect pengajuanId={row.id} status={row.status} />
                 </td>
                 <td className="px-4 py-3">
                   <span

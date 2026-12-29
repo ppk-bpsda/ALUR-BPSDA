@@ -19,7 +19,6 @@ export async function GET() {
     ["   - sumber_dana: isi kalau kode rekening yang sama punya lebih dari satu sumber dana (PAD/DBH CHT/dll). Boleh dikosongkan kalau cuma satu."],
     ["   - tahun_anggaran & tahapan: harus cocok dengan DPA yang sudah ada di aplikasi (tahapan: murni/pergeseran/perubahan)."],
     ["   - metode_pembayaran: isi LS atau GU."],
-    ["   - status: isi 'dicairkan' untuk pengajuan yang sudah benar-benar cair (supaya ikut terhitung di Realisasi Sebelum & Sisa Anggaran pengajuan berikutnya). Isi 'draft' kalau belum final."],
     ["   - nama_penerima: khusus GU, nama penerima uang."],
     ["   - nama_penyedia: khusus LS, nama penyedia/rekanan. Kalau namanya belum ada di master Penyedia, akan DIBUATKAN OTOMATIS (data lain seperti NPWP bisa dilengkapi belakangan di menu Penyedia)."],
     [""],
@@ -36,12 +35,12 @@ export async function GET() {
 
   const pengajuanHeader = [
     "id_sementara", "kode_rekening", "sumber_dana", "tahun_anggaran", "tahapan",
-    "tanggal", "uraian_kegiatan", "metode_pembayaran", "status",
+    "tanggal", "uraian_kegiatan", "metode_pembayaran",
     "nomor_nota_dinas", "nomor_bukti", "nama_penerima", "nama_penyedia",
   ];
   const pengajuanContoh = [
     "PJK-001", "5.1.02.02.001.00030", "PAD", 2026, "murni",
-    "2026-07-06", "Belanja Jasa Outsourcing Tenaga Kebersihan Perorangan bulan Juni 2026", "GU", "dicairkan",
+    "2026-07-06", "Belanja Jasa Outsourcing Tenaga Kebersihan Perorangan bulan Juni 2026", "GU", 
     "935/001/35.79.121/2026", "935/001/35.79.121/2026", "Tengko Wolok, ST", "",
   ];
   const wsPengajuan = XLSX.utils.aoa_to_sheet([pengajuanHeader, pengajuanContoh]);

@@ -6,21 +6,6 @@ import { Wallet, Receipt, FileSpreadsheet, ClipboardList } from "lucide-react";
 import Link from "next/link";
 import DashboardCharts, { type DashboardData, type Grup } from "@/components/DashboardCharts";
 
-const statusStyle: Record<string, string> = {
-  disetujui: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  diajukan: "bg-amber-50 text-amber-700 ring-amber-200",
-  dicairkan: "bg-sky-50 text-sky-700 ring-sky-200",
-  draft: "bg-slate-100 text-slate-600 ring-slate-200",
-  ditolak: "bg-rose-50 text-rose-700 ring-rose-200",
-};
-
-const statusLabel: Record<string, string> = {
-  draft: "Draft",
-  diajukan: "Diajukan",
-  disetujui: "Disetujui",
-  dicairkan: "Dicairkan",
-  ditolak: "Ditolak",
-};
 
 type GroupBy = "pptk" | "kegiatan" | "subkegiatan" | "bulan" | "triwulan";
 
@@ -52,7 +37,6 @@ export default async function DashboardPage(props: { searchParams: Promise<{ lap
     { data: rekap },
     { data: pengajuanTerbaru },
     { count: pengajuanBulanIni },
-    { data: statusRows },
     { data: dpaList },
     { data: realisasiList },
     kasRows,
@@ -65,7 +49,7 @@ export default async function DashboardPage(props: { searchParams: Promise<{ lap
     supabase
       .from("pengajuan_belanja")
       .select(
-        "id, nomor_bukti, nomor_nota_dinas, tanggal, uraian_kegiatan, jumlah_pengajuan, status, created_at, dpa:dpa!inner(tahun_anggaran, tahapan)"
+        "id, nomor_bukti, nomor_nota_dinas, tanggal, uraian_kegiatan, jumlah_pengajuan, created_at, dpa:dpa!inner(tahun_anggaran, tahapan)"
       )
       .eq("dpa.tahun_anggaran", tahun)
       .eq("dpa.tahapan", tahapan)
@@ -79,10 +63,6 @@ export default async function DashboardPage(props: { searchParams: Promise<{ lap
       .eq("dpa.tahapan", tahapan)
       .gte("created_at", awalBulan),
     ambilSemua<any>((a, b) =>
-      supabase.from("pengajuan_belanja").select("id, status, dpa:dpa!inner(tahun_anggaran, tahapan)")
-        .eq("dpa.tahun_anggaran", tahun).eq("dpa.tahapan", tahapan).order("id").range(a, b)
-    ).then((data) => ({ data })),
-    ambilSemua<any>((a, b) =>
       supabase.from("dpa")
         .select("id, pagu_anggaran, pptk:pejabat_skpd(nama), rekening:rekening_belanja(kelompok_belanja, sumber_dana, sub_kegiatan:sub_kegiatan(nama_sub_kegiatan, kegiatan:kegiatan(nama_kegiatan)))")
         .eq("tahun_anggaran", tahun).eq("tahapan", tahapan).order("id").range(a, b)
@@ -90,7 +70,7 @@ export default async function DashboardPage(props: { searchParams: Promise<{ lap
     ambilSemua<any>((a, b) =>
       supabase.from("pengajuan_belanja")
         .select("id, tanggal, jumlah_pengajuan, dpa_id, dpa:dpa!inner(tahun_anggaran, tahapan, pptk:pejabat_skpd(nama), rekening:rekening_belanja(sub_kegiatan:sub_kegiatan(nama_sub_kegiatan, kegiatan:kegiatan(nama_kegiatan))))")
-        .eq("dpa.tahun_anggaran", tahun).in("dpa.tahapan", tahapanUpTo(tahapan)).eq("status", "dicairkan").order("id").range(a, b)
+        .eq("dpa.tahun_anggaran", tahun).in("dpa.tahapan", tahapanUpTo(tahapan)).order("id").range(a, b)
     ).then((data) => ({ data })),
     // Rencana anggaran kas per triwulan (opsional: tabel bisa belum ada)
     ambilSemua<any>((a, b) =>
@@ -103,13 +83,6 @@ export default async function DashboardPage(props: { searchParams: Promise<{ lap
   const totalRealisasi = (rekap ?? []).reduce((s, r: any) => s + Number(r.total_realisasi || 0), 0);
   const totalSisa = totalPagu - totalRealisasi;
 
-  const rekapStatusCount: Record<string, number> = {
-    draft: 0, diajukan: 0, disetujui: 0, dicairkan: 0, ditolak: 0,
-  };
-  for (const r of statusRows ?? []) {
-    const s = (r as any).status as string;
-    if (s in rekapStatusCount) rekapStatusCount[s] += 1;
-  }
 
   // -----------------------------------------------------------------
   // Laporan Realisasi (per PPTK/Kegiatan/Sub Kegiatan/Bulan/Triwulan) --
@@ -204,9 +177,6 @@ export default async function DashboardPage(props: { searchParams: Promise<{ lap
   const tanpaPptk = (dpaList ?? []).filter((d: any) => !d.pptk).length;
   const perhatian: DashboardData["perhatian"] = [];
   if (melebihiPagu > 0) perhatian.push({ tingkat: "merah", teks: `${melebihiPagu} belanja realisasinya melebihi pagu — periksa Rekap Realisasi.`, href: "/rekap" });
-  if (rekapStatusCount.diajukan > 0) perhatian.push({ tingkat: "kuning", teks: `${rekapStatusCount.diajukan} pengajuan menunggu persetujuan.`, href: "/pengajuan?status=diajukan" });
-  if (rekapStatusCount.disetujui > 0) perhatian.push({ tingkat: "biru", teks: `${rekapStatusCount.disetujui} pengajuan sudah disetujui, belum dicairkan.`, href: "/pengajuan?status=disetujui" });
-  if (rekapStatusCount.draft > 0) perhatian.push({ tingkat: "biru", teks: `${rekapStatusCount.draft} draft pengajuan belum diajukan.`, href: "/pengajuan?status=draft" });
   if (tanpaPptk > 0) perhatian.push({ tingkat: "kuning", teks: `${tanpaPptk} belanja belum memiliki PPTK.`, href: "/rekening" });
 
   const dashboardData: DashboardData = {
@@ -218,13 +188,6 @@ export default async function DashboardPage(props: { searchParams: Promise<{ lap
       realisasi: perBulan.slice(i * 3, i * 3 + 3).reduce((x, y) => x + y, 0),
     })),
     adaKas,
-    status: [
-      { key: "draft", label: "Draft", jumlah: rekapStatusCount.draft, warna: "#94a3b8" },
-      { key: "diajukan", label: "Diajukan", jumlah: rekapStatusCount.diajukan, warna: "#f59e0b" },
-      { key: "disetujui", label: "Disetujui", jumlah: rekapStatusCount.disetujui, warna: "#10b981" },
-      { key: "dicairkan", label: "Dicairkan", jumlah: rekapStatusCount.dicairkan, warna: "#0ea5e9" },
-      { key: "ditolak", label: "Ditolak", jumlah: rekapStatusCount.ditolak, warna: "#f43f5e" },
-    ],
     grup: grupSemua,
     komposisi: { kelompok: keArray(kelompok), sumber: keArray(sumber) },
     perhatian,
@@ -267,13 +230,12 @@ export default async function DashboardPage(props: { searchParams: Promise<{ lap
               <th className="font-medium px-5 py-2.5">No. Nota Dinas</th>
               <th className="font-medium px-5 py-2.5">Uraian</th>
               <th className="font-medium px-5 py-2.5">Jumlah</th>
-              <th className="font-medium px-5 py-2.5">Status</th>
             </tr>
           </thead>
           <tbody>
             {(pengajuanTerbaru ?? []).length === 0 && (
               <tr>
-                <td colSpan={5} className="px-5 py-6 text-center text-slate-400 text-sm">
+                <td colSpan={4} className="px-5 py-6 text-center text-slate-400 text-sm">
                   Belum ada pengajuan. Mulai dari menu "Pengajuan Belanja".
                 </td>
               </tr>
@@ -284,15 +246,6 @@ export default async function DashboardPage(props: { searchParams: Promise<{ lap
                 <td className="px-5 py-3 text-slate-500 font-mono text-xs">{row.nomor_nota_dinas || row.nomor_bukti || "-"}</td>
                 <td className="px-5 py-3 text-slate-700 max-w-md truncate">{row.uraian_kegiatan}</td>
                 <td className="px-5 py-3 text-slate-700 whitespace-nowrap">Rp {formatRupiah(row.jumlah_pengajuan)}</td>
-                <td className="px-5 py-3">
-                  <span
-                    className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ring-1 ring-inset ${
-                      statusStyle[row.status] ?? statusStyle.draft
-                    }`}
-                  >
-                    {statusLabel[row.status] ?? row.status}
-                  </span>
-                </td>
               </tr>
             ))}
           </tbody>

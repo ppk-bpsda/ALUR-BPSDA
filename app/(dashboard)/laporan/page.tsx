@@ -35,17 +35,15 @@ export default async function LaporanPage(props: { searchParams: Promise<{ by?: 
       .eq("tahun_anggaran", tahun).eq("tahapan", tahapan).order("id").range(a, b)
   );
 
-  // Semua pengajuan yang sudah disetujui/dicairkan di periode aktif --
+  // Semua pengajuan di periode aktif --
   // sumber realisasi, dan tanggal untuk pengelompokan bulan/triwulan.
   // Realisasi MENGAKUMULASI tahapan yang urutannya <= tahapan yang
   // sedang dipilih (Murni -> Pergeseran -> Perubahan), bukan hanya
   // tahapan yang persis sama -- lihat tahapanUpTo() di lib/periode.ts.
-  // Definisi realisasi SAMA dengan Dashboard & Rekap Realisasi: hanya status "dicairkan"
-  // (sebelumnya laporan ini ikut menghitung "disetujui" sehingga angkanya berbeda antar menu).
   const realisasiList = await ambilSemua<any>((a, b) =>
     supabase.from("pengajuan_belanja")
       .select("id, tanggal, jumlah_pengajuan, dpa_id, dpa:dpa!inner(tahun_anggaran, tahapan, pptk:pejabat_skpd(nama), rekening:rekening_belanja(sub_kegiatan:sub_kegiatan(nama_sub_kegiatan, kegiatan:kegiatan(nama_kegiatan))))")
-      .eq("dpa.tahun_anggaran", tahun).in("dpa.tahapan", tahapanUpTo(tahapan)).eq("status", "dicairkan").order("id").range(a, b)
+      .eq("dpa.tahun_anggaran", tahun).in("dpa.tahapan", tahapanUpTo(tahapan)).order("id").range(a, b)
   );
 
   type Row = { key: string; pagu: number; realisasi: number };
@@ -117,8 +115,7 @@ export default async function LaporanPage(props: { searchParams: Promise<{ by?: 
       <div>
         <h1 className="font-serif text-xl text-slate-900">Laporan Realisasi</h1>
         <p className="text-sm text-slate-500">
-          Tahun Anggaran {tahun}, Tahapan {tahapanLabel(tahapan)} -- hanya pengajuan berstatus
-          disetujui/dicairkan yang dihitung sebagai realisasi. Pagu mengikuti tahapan yang dipilih,
+          Tahun Anggaran {tahun}, Tahapan {tahapanLabel(tahapan)} -- semua pengajuan yang diinput dihitung sebagai realisasi. Pagu mengikuti tahapan yang dipilih,
           sedangkan Realisasi mengakumulasi tahapan sebelumnya (Murni {"->"} Pergeseran {"->"} Perubahan)
           sampai dengan tahapan ini.
         </p>

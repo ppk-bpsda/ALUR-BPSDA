@@ -146,30 +146,3 @@ export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string 
   if (!data || data.length === 0) return NextResponse.json({ error: "Pengajuan tidak ditemukan." }, { status: 404 });
   return NextResponse.json({ ok: true });
 }
-
-// PATCH -- ubah status saja (draft/diajukan/disetujui/dicairkan/ditolak).
-// PENTING: kalkulasi "Realisasi Sblm" & "Sisa" di Nota Dinas HANYA
-// menghitung pengajuan berstatus disetujui/dicairkan (lihat
-// lib/dokumenData.ts).
-const STATUS_VALID = ["draft", "diajukan", "disetujui", "dicairkan", "ditolak"];
-
-export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
-  const auth = await requireUser();
-  if (!auth.ok) return auth.response;
-  const { id: paramId } = await ctx.params;
-  if (!isUuid(paramId)) return NextResponse.json({ error: "ID pengajuan tidak valid." }, { status: 400 });
-
-  const j = await readJson(req);
-  if (!j.ok) return j.response;
-  const status = String((j.body as any)?.status || "");
-
-  if (!STATUS_VALID.includes(status)) {
-    return NextResponse.json({ error: `Status tidak valid. Pilih salah satu: ${STATUS_VALID.join(", ")}.` }, { status: 400 });
-  }
-
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("pengajuan_belanja").update({ status }).eq("id", paramId).select("id");
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  if (!data || data.length === 0) return NextResponse.json({ error: "Pengajuan tidak ditemukan." }, { status: 404 });
-  return NextResponse.json({ ok: true, status });
-}
