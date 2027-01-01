@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { getPeriode } from "@/lib/periode";
+import { getPeriode, TAHAPAN_OPTIONS } from "@/lib/periode";
 import { failTo, okTo } from "@/lib/flash";
 import { ambilSemua } from "@/lib/anggaran/muat";
 
@@ -38,26 +38,25 @@ async function tulis(supabase: any, baris: { dpa_id: string; tw1: number; tw2: n
   }
 }
 
-/** Simpan isian TW1-TW4 semua baris yang tampil (field kas_<dpa_id>_<1-4>). */
-export async function simpanAnggaranKas(formData: FormData) {
-  const { tahun, tahapan } = await getPeriode();
+/** Simpan anggaran kas (form / Excel). Server memeriksa ulang: total TW harus sama dengan pagu. */
+export async function simpanKas(tahapan: string, items: { dpa_id: string; tw: number[] }[]) {
+  const { tahun } = await getPeriode();
+  if (!TAHAPAN_OPTIONS.some((t) => t.value === tahapan)) return { ok: false, pesan: "Tahapan tidak dikenal." };
   const supabase = await createClient();
-  const sah = new Set((await dpaPeriode(supabase, tahun, tahapan)).map((d) => d.id));
-
-  const peta = new Map<string, number[]>();
-  for (const [k, v] of formData.entries()) {
-    const m = /^kas_([0-9a-f-]{36})_([1-4])$/.exec(k);
-    if (!m || !sah.has(m[1])) continue;
-    const n = Number(String(v).replace(/[^0-9.\-]/g, "") || 0);
-    if (!Number.isFinite(n) || n < 0) failTo(HAL, "Anggaran kas harus berupa angka dan tidak boleh negatif.");
-    const arr = peta.get(m[1]) ?? [0, 0, 0, 0];
-    arr[Number(m[2]) - 1] = c2(n);
-    peta.set(m[1], arr);
+  const pagu = new Map((await dpaPeriode(supabase, tahun, tahapan)).map((d) => [d.id, Number(d.pagu_anggaran)]));
+  const baris = [];
+  for (const { dpa_id, tw } of items) {
+    const v = tw.map((n) => c2(Number(n)));
+    const p = pagu.get(dpa_id);
+    if (p === undefined || v.length !== 4 || v.some((n) => !Number.isFinite(n) || n < 0) || c2(v[0] + v[1] + v[2] + v[3] - p) !== 0)
+      return { ok: false, pesan: "Data ditolak: total TW I-IV harus sama dengan pagu. Muat ulang halaman lalu periksa isian." };
+    baris.push({ dpa_id, tw1: v[0], tw2: v[1], tw3: v[2], tw4: v[3], updated_at: new Date().toISOString() });
   }
-  if (peta.size === 0) failTo(HAL, "Tidak ada data untuk disimpan.");
-  await tulis(supabase, [...peta].map(([dpa_id, a]) => ({ dpa_id, tw1: a[0], tw2: a[1], tw3: a[2], tw4: a[3] })));
+  if (!baris.length) return { ok: false, pesan: "Tidak ada data untuk disimpan." };
+  const { error } = await supabase.from("anggaran_kas").upsert(baris, { onConflict: "dpa_id" });
+  if (error) return { ok: false, pesan: pesanTabel(error.message) };
   revalidatePath(HAL);
-  okTo(HAL, `Anggaran kas ${peta.size} belanja tersimpan.`);
+  return { ok: true, pesan: `Anggaran kas ${baris.length} belanja tersimpan.` };
 }
 
 /** Isi merata (pagu/4, sisa pembulatan ke TW4) hanya untuk belanja yang kasnya masih kosong. */

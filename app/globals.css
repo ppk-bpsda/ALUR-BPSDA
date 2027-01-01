@@ -174,3 +174,12 @@
   background: linear-gradient(90deg, transparent, rgba(255,255,255,0.65), transparent);
   animation: shimmer 1.4s infinite;
 }
+
+/* Tema berwarna */
+body { background-image: linear-gradient(160deg, #eef2ff, #fdf4ff 45%, #ecfeff); background-attachment: fixed; }
+@media screen {
+  aside { background-image: linear-gradient(170deg, #1e1b4b, #4c1d95 60%, #134e4a); }
+  main .card { border-top: 3px solid #a78bfa; }
+  .btn-primary, .btn-primary:hover:not(:disabled) { background-image: linear-gradient(90deg, #4f46e5, #a21caf); }
+}
+@media print { body { background-image: none; } }
