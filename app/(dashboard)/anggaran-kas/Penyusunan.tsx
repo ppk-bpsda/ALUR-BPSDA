@@ -31,6 +31,11 @@ export default function Penyusunan({ rows, tahapan, tahun }: { rows: Row[]; taha
   const selesai = rows.filter((r) => sah(r.pagu, r.tw)).length;
   const siap = unggah.filter((u) => sah(u.row.pagu, u.tw));
 
+  // Rekap semua belanja, termasuk isian di form yang belum disimpan.
+  const totalPagu = rows.reduce((s, r) => s + r.pagu, 0);
+  const totalInput = rows.reduce((s, r) => s + (isi[r.id]?.map((t) => Math.max(0, parseAngka(t) ?? 0)) ?? r.tw).reduce((a, b) => a + b, 0), 0);
+  const totalKurang = Math.round((totalPagu - totalInput) * 100) / 100;
+
   const simpan = (items: { dpa_id: string; tw: number[] }[]) =>
     mulai(async () => {
       try {
@@ -79,6 +84,15 @@ export default function Penyusunan({ rows, tahapan, tahun }: { rows: Row[]; taha
 
   return (
     <div className="space-y-4">
+      <div className="grid gap-3 md:grid-cols-3">
+        {([["Pagu anggaran", totalPagu, "border-brand-500 text-brand-800"], ["Input anggaran kas", totalInput, "border-cyan-500 text-cyan-800"], [totalKurang < 0 ? "Lebih input" : "Kurang input", Math.abs(totalKurang), totalKurang === 0 ? "border-emerald-500 text-emerald-700" : "border-rose-500 text-rose-700"]] as const).map(([l, v, g]) => (
+          <div key={l} className={`card border-l-4 p-4 ${g}`}>
+            <p className="text-sm text-slate-500">{l}</p>
+            <p className="break-words text-2xl font-extrabold tabular-nums">{rp(v)}</p>
+          </div>
+        ))}
+      </div>
+      {Object.keys(isi).length > 0 && <p className="text-xs text-slate-500">Rekap termasuk isian form yang mungkin belum disimpan.</p>}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-2">
           {(["form", "excel"] as const).map((m) => (
@@ -111,7 +125,7 @@ export default function Penyusunan({ rows, tahapan, tahun }: { rows: Row[]; taha
               <p className="text-xs text-slate-500">{row.sub}. {row.kode}, {row.sumber}</p>
             </div>
             <div className="grid gap-3 sm:grid-cols-3">
-              {([["Pagu", row.pagu, "from-indigo-600 to-blue-500"], ["Nilai input", Math.round((row.pagu - sisa) * 100) / 100, "from-violet-600 to-fuchsia-500"], [sisa < 0 ? "Lebih input" : "Kurang input", Math.abs(sisa), sisa === 0 ? "from-emerald-700 to-teal-600" : "from-rose-600 to-orange-600"]] as const).map(([l, v, g]) => (
+              {([["Pagu", row.pagu, "from-indigo-600 to-blue-500"], ["Input anggaran kas", Math.round((row.pagu - sisa) * 100) / 100, "from-violet-600 to-fuchsia-500"], [sisa < 0 ? "Lebih input" : "Kurang input", Math.abs(sisa), sisa === 0 ? "from-emerald-700 to-teal-600" : "from-rose-600 to-orange-600"]] as const).map(([l, v, g]) => (
                 <div key={l} className={`rounded-xl bg-gradient-to-br ${g} p-3 text-white`}>
                   <p className="text-xs">{l}</p>
                   <p className="text-lg font-bold tabular-nums break-words">{rp(v)}</p>

@@ -175,11 +175,15 @@
   animation: shimmer 1.4s infinite;
 }
 
-/* Tema berwarna */
-body { background-image: linear-gradient(160deg, #eef2ff, #fdf4ff 45%, #ecfeff); background-attachment: fixed; }
+/* Tema futuristik */
 @media screen {
-  aside { background-image: linear-gradient(170deg, #1e1b4b, #4c1d95 60%, #134e4a); }
-  main .card { border-top: 3px solid #a78bfa; }
-  .btn-primary, .btn-primary:hover:not(:disabled) { background-image: linear-gradient(90deg, #4f46e5, #a21caf); }
+  body { background: radial-gradient(60rem 40rem at 100% 0, #e0e7ff, transparent 70%), radial-gradient(50rem 35rem at 0 100%, #cffafe, transparent 70%), #f5f6fd; background-attachment: fixed; }
+  aside { background-image: linear-gradient(175deg, #070919, #171b45 55%, #312e81); }
+  main .card { border-color: #dfe3fb; border-radius: 1.25rem; box-shadow: 0 14px 36px -24px rgba(67,56,202,.45); }
+  main .page-title { font-size: 1.75rem; background: linear-gradient(90deg, #312e81, #7c3aed, #0e7490); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  main table thead tr { background: #eef2ff; }
+  main table thead th { color: #3730a3; }
+  main table tbody tr:hover { background-color: #f5f3ff; }
+  .btn-primary, .btn-primary:hover:not(:disabled) { background-image: linear-gradient(100deg, #4f46e5, #7c3aed); }
+  .btn:active:not(:disabled), button:active:not(:disabled) { transform: scale(.97); }
 }
-@media print { body { background-image: none; } }

@@ -2,19 +2,19 @@ import { ambilSemua } from "@/lib/anggaran/muat";
 import { createClient } from "@/lib/supabase/server";
 import { formatRupiah } from "@/lib/terbilang";
 import { getPeriode, tahapanLabel, tahapanUpTo } from "@/lib/periode";
-import { Wallet, Receipt, FileSpreadsheet, ClipboardList } from "lucide-react";
+import { FilePlus2, CalendarClock, Plane, BarChart3 } from "lucide-react";
 import Link from "next/link";
 import DashboardCharts, { type DashboardData, type Grup } from "@/components/DashboardCharts";
 
 
 type GroupBy = "pptk" | "kegiatan" | "subkegiatan" | "bulan" | "triwulan";
 
-const LAPORAN_TABS: { key: GroupBy; label: string; active: string; dot: string }[] = [
-  { key: "pptk", label: "Per PPTK", active: "border-indigo-600 text-indigo-700 bg-indigo-50/70", dot: "bg-indigo-500" },
-  { key: "kegiatan", label: "Per Kegiatan", active: "border-emerald-600 text-emerald-700 bg-emerald-50/70", dot: "bg-emerald-500" },
-  { key: "subkegiatan", label: "Per Sub Kegiatan", active: "border-cyan-600 text-cyan-700 bg-cyan-50/70", dot: "bg-cyan-500" },
-  { key: "bulan", label: "Per Bulan", active: "border-amber-600 text-amber-700 bg-amber-50/70", dot: "bg-amber-500" },
-  { key: "triwulan", label: "Per Triwulan", active: "border-violet-600 text-violet-700 bg-violet-50/70", dot: "bg-violet-500" },
+const LAPORAN_TABS: { key: GroupBy; label: string }[] = [
+  { key: "pptk", label: "Per PPTK" },
+  { key: "kegiatan", label: "Per Kegiatan" },
+  { key: "subkegiatan", label: "Per Sub Kegiatan" },
+  { key: "bulan", label: "Per Bulan" },
+  { key: "triwulan", label: "Per Triwulan" },
 ];
 
 const NAMA_BULAN = [
@@ -193,179 +193,107 @@ export default async function DashboardPage(props: { searchParams: Promise<{ lap
     perhatian,
   };
 
-  return (
-    <div className="space-y-7">
-      <div className="rounded-2xl bg-gradient-to-br from-ink-900 via-ink-800 to-brand-800 px-7 py-7 text-white shadow-card relative overflow-hidden">
-        <div className="absolute -right-10 -top-16 h-52 w-52 rounded-full bg-brand-400/10" />
-        <h1 className="font-serif text-2xl relative">Selamat datang kembali</h1>
-        <p className="text-sm text-slate-300 mt-1 relative">
-          Ringkasan anggaran &amp; pengajuan -- Tahun Anggaran {tahun}, Tahapan {tahapanLabel(tahapan)}
-        </p>
-      </div>
+  const rp = (n: number) => `Rp ${formatRupiah(n)}`;
+  const persen = (n: number, dari: number) => (dari > 0 ? (n / dari) * 100 : 0);
+  const serapan = persen(totalRealisasi, totalPagu);
+  const totalKas = kasTw.reduce((a, b) => a + b, 0);
+  const kurangKas = Math.round((totalPagu - totalKas) * 100) / 100;
+  const aksi = [
+    { href: "/pengajuan/baru", label: "Buat pengajuan", icon: FilePlus2, warna: "from-indigo-600 to-violet-600" },
+    { href: "/anggaran-kas", label: "Susun anggaran kas", icon: CalendarClock, warna: "from-cyan-700 to-blue-600" },
+    { href: "/perjalanan-dinas/baru", label: "Perjalanan dinas", icon: Plane, warna: "from-fuchsia-700 to-pink-600" },
+    { href: "/laporan", label: "Buka laporan", icon: BarChart3, warna: "from-emerald-700 to-teal-600" },
+  ];
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Total Pagu" value={`Rp ${formatRupiah(totalPagu)}`} icon={Wallet} color="blue" />
-        <StatCard
-          label="Total Realisasi"
-          value={`Rp ${formatRupiah(totalRealisasi)}`}
-          delta={totalPagu ? `${((totalRealisasi / totalPagu) * 100).toFixed(1)}% dari pagu` : "-"}
-          icon={Receipt}
-          color="emerald"
-        />
-        <StatCard label="Sisa Anggaran" value={`Rp ${formatRupiah(totalSisa)}`} icon={FileSpreadsheet} color="cyan" />
-        <StatCard label="Pengajuan Bulan Ini" value={String(pengajuanBulanIni ?? 0)} icon={ClipboardList} color="amber" />
-      </div>
+  return (
+    <div className="space-y-6">
+      <section className="grid items-center gap-6 rounded-3xl bg-gradient-to-br from-ink-950 via-ink-800 to-brand-800 p-6 text-white md:grid-cols-[auto_1fr] md:p-8">
+        <div className="mx-auto grid h-44 w-44 place-items-center rounded-full shadow-[0_0_60px_-12px_#22d3ee]" style={{ background: `conic-gradient(#22d3ee ${Math.min(100, serapan)}%, rgba(255,255,255,.12) 0)` }}>
+          <div className="grid h-36 w-36 place-content-center rounded-full bg-ink-900 text-center">
+            <span className="text-3xl font-extrabold tabular-nums">{serapan.toFixed(1)}%</span>
+            <span className="text-xs text-brand-200">terserap</span>
+          </div>
+        </div>
+        <div>
+          <h1 className="text-2xl font-bold">Dashboard anggaran {tahun}</h1>
+          <p className="text-sm text-brand-200">Tahapan {tahapanLabel(tahapan)}. Waktu tahun anggaran berjalan {persenWaktu.toFixed(0)}%.</p>
+          <dl className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {[["Total pagu", rp(totalPagu)], ["Realisasi", rp(totalRealisasi)], ["Sisa anggaran", rp(totalSisa)], ["Pengajuan bulan ini", String(pengajuanBulanIni ?? 0)]].map(([l, v]) => (
+              <div key={l} className="border-l-2 border-cyan-400 pl-3">
+                <dt className="text-xs text-brand-200">{l}</dt>
+                <dd className="break-words text-lg font-bold tabular-nums">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <nav className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {aksi.map((a) => (
+          <Link key={a.href} href={a.href} className={`flex items-center gap-3 rounded-2xl bg-gradient-to-br ${a.warna} p-4 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5`}>
+            <a.icon className="h-6 w-6 shrink-0" /> {a.label}
+          </Link>
+        ))}
+      </nav>
+
+      {Array.isArray(kasRows) && (
+        <Link href="/anggaran-kas" className="card block p-5">
+          <div className="flex flex-wrap justify-between gap-2 text-sm">
+            <span className="font-semibold">Anggaran kas tersusun {persen(totalKas, totalPagu).toFixed(1)}%</span>
+            <span className={kurangKas === 0 ? "text-emerald-700" : "text-rose-700"}>{kurangKas < 0 ? "Lebih input" : "Kurang input"} {rp(Math.abs(kurangKas))}</span>
+          </div>
+          <progress value={totalKas} max={totalPagu || 1} className="mt-2 h-2 w-full accent-violet-600" />
+        </Link>
+      )}
 
       <DashboardCharts data={dashboardData} />
 
-      <div className="bg-white rounded-2xl border border-slate-200/80 overflow-x-auto shadow-soft">
-        <div className="p-5 pb-3 flex items-center justify-between">
-          <p className="text-sm font-medium text-slate-900">Pengajuan Terbaru</p>
-          <p className="text-xs text-slate-400">Diurutkan berdasarkan tanggal Nota Dinas terbaru</p>
-        </div>
-        <table className="w-full text-sm min-w-[640px]">
-          <thead>
-            <tr className="text-left text-xs text-slate-400 border-b border-slate-100 bg-slate-50/60">
-              <th className="font-medium px-5 py-2.5">Tanggal</th>
-              <th className="font-medium px-5 py-2.5">No. Nota Dinas</th>
-              <th className="font-medium px-5 py-2.5">Uraian</th>
-              <th className="font-medium px-5 py-2.5">Jumlah</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(pengajuanTerbaru ?? []).length === 0 && (
-              <tr>
-                <td colSpan={4} className="px-5 py-6 text-center text-slate-400 text-sm">
-                  Belum ada pengajuan. Mulai dari menu "Pengajuan Belanja".
-                </td>
-              </tr>
-            )}
+      <div className="grid items-start gap-4 xl:grid-cols-5">
+        <section className="card p-5 xl:col-span-2">
+          <h2 className="font-bold">Pengajuan terbaru</h2>
+          {(pengajuanTerbaru ?? []).length === 0 && <p className="py-6 text-sm text-slate-500">Belum ada pengajuan. Mulai dengan tombol Buat pengajuan.</p>}
+          <ul className="mt-2 divide-y divide-slate-100">
             {(pengajuanTerbaru ?? []).map((row: any) => (
-              <tr key={row.id} className="border-b border-slate-50 last:border-0 hover:bg-slate-50/50">
-                <td className="px-5 py-3 text-slate-500 text-xs whitespace-nowrap">{row.tanggal}</td>
-                <td className="px-5 py-3 text-slate-500 font-mono text-xs">{row.nomor_nota_dinas || row.nomor_bukti || "-"}</td>
-                <td className="px-5 py-3 text-slate-700 max-w-md truncate">{row.uraian_kegiatan}</td>
-                <td className="px-5 py-3 text-slate-700 whitespace-nowrap">Rp {formatRupiah(row.jumlah_pengajuan)}</td>
-              </tr>
+              <li key={row.id} className="py-3">
+                <p className="truncate text-sm font-medium">{row.uraian_kegiatan}</p>
+                <div className="flex justify-between gap-2 text-xs text-slate-500">
+                  <span className="truncate">{row.tanggal}, {row.nomor_nota_dinas || row.nomor_bukti || "tanpa nomor"}</span>
+                  <span className="whitespace-nowrap font-semibold text-brand-700">{rp(row.jumlah_pengajuan)}</span>
+                </div>
+              </li>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </ul>
+        </section>
 
-      <div>
-        <p className="text-sm font-medium text-slate-900 mb-2">Laporan Realisasi</p>
-        <div className="flex flex-wrap gap-1.5 border-b border-slate-200 mb-0 pb-px">
-          {LAPORAN_TABS.map((t) => (
-            <Link
-              key={t.key}
-              href={`/?laporan=${t.key}`}
-              className={`flex items-center gap-1.5 text-sm px-3 py-2 -mb-px rounded-t-lg border border-b-0 transition-colors ${
-                by === t.key
-                  ? `${t.active} font-medium`
-                  : "border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50"
-              }`}
-            >
-              <span className={`h-1.5 w-1.5 rounded-full ${by === t.key ? t.dot : "bg-slate-300"}`} />
-              {t.label}
-            </Link>
-          ))}
-        </div>
-
-        <div className="bg-white rounded-xl border border-slate-200/80 border-t-0 rounded-t-none overflow-x-auto shadow-soft">
-          <table className="w-full text-sm min-w-[640px]">
-            <thead>
-              <tr className="text-left text-xs text-slate-400 border-b border-slate-100 bg-slate-50/60">
-                <th className="font-medium px-4 py-2.5">{LAPORAN_TABS.find((t) => t.key === by)?.label}</th>
-                {showPagu && <th className="font-medium px-4 py-2.5 text-right">Pagu</th>}
-                <th className="font-medium px-4 py-2.5 text-right">Realisasi</th>
-                {showPagu && <th className="font-medium px-4 py-2.5 text-right">Sisa</th>}
-                {showPagu && <th className="font-medium px-4 py-2.5 text-right">% Serapan</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {sortedLaporanRows.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="px-4 py-6 text-center text-slate-400 text-sm">
-                    Belum ada data untuk periode ini.
-                  </td>
-                </tr>
-              )}
-              {sortedLaporanRows.map((r) => {
-                const pctSerapan = r.pagu > 0 ? (r.realisasi / r.pagu) * 100 : 0;
-                return (
-                  <tr key={r.key} className="border-b border-slate-50 last:border-0 hover:bg-slate-50/50">
-                    <td className="px-4 py-3 text-slate-700">{r.key}</td>
-                    {showPagu && <td className="px-4 py-3 text-right text-slate-600">Rp {formatRupiah(r.pagu)}</td>}
-                    <td className="px-4 py-3 text-right text-slate-600">Rp {formatRupiah(r.realisasi)}</td>
-                    {showPagu && (
-                      <td className="px-4 py-3 text-right text-slate-600">Rp {formatRupiah(r.pagu - r.realisasi)}</td>
-                    )}
-                    {showPagu && (
-                      <td className="px-4 py-3 text-right">
-                        <span
-                          className={`inline-flex items-center justify-center min-w-[3.2rem] px-2 py-0.5 rounded-full text-xs font-medium ring-1 ring-inset ${
-                            pctSerapan >= 90
-                              ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
-                              : pctSerapan >= 50
-                              ? "bg-amber-50 text-amber-700 ring-amber-200"
-                              : "bg-slate-100 text-slate-600 ring-slate-200"
-                          }`}
-                        >
-                          {pctSerapan.toFixed(1)}%
-                        </span>
-                      </td>
-                    )}
-                  </tr>
-                );
-              })}
-            </tbody>
-            {sortedLaporanRows.length > 0 && (
-              <tfoot>
-                <tr className="border-t border-slate-200 font-medium bg-slate-50/60">
-                  <td className="px-4 py-2.5">TOTAL</td>
-                  {showPagu && <td className="px-4 py-2.5 text-right">Rp {formatRupiah(totalLaporanPagu)}</td>}
-                  <td className="px-4 py-2.5 text-right">Rp {formatRupiah(totalLaporanRealisasi)}</td>
-                  {showPagu && (
-                    <td className="px-4 py-2.5 text-right">
-                      Rp {formatRupiah(totalLaporanPagu - totalLaporanRealisasi)}
-                    </td>
-                  )}
-                  {showPagu && (
-                    <td className="px-4 py-2.5 text-right">
-                      {totalLaporanPagu > 0 ? ((totalLaporanRealisasi / totalLaporanPagu) * 100).toFixed(1) : "0.0"}%
-                    </td>
-                  )}
-                </tr>
-              </tfoot>
-            )}
-          </table>
-        </div>
+        <section className="card p-5 xl:col-span-3">
+          <h2 className="font-bold">Laporan realisasi</h2>
+          <div className="my-3 flex flex-wrap gap-2">
+            {LAPORAN_TABS.map((t) => (
+              <Link key={t.key} scroll={false} href={`/?laporan=${t.key}`} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${by === t.key ? "bg-brand-600 text-white" : "bg-brand-50 text-brand-800"}`}>{t.label}</Link>
+            ))}
+          </div>
+          {sortedLaporanRows.length === 0 && <p className="py-6 text-sm text-slate-500">Belum ada data untuk periode ini.</p>}
+          <ul className="space-y-4">
+            {sortedLaporanRows.map((r) => (
+              <li key={r.key} className="text-sm">
+                <div className="flex justify-between gap-3">
+                  <span className="font-medium">{r.key}</span>
+                  <span className="whitespace-nowrap tabular-nums">{rp(r.realisasi)}</span>
+                </div>
+                {showPagu && (
+                  <>
+                    <progress value={Math.min(r.realisasi, r.pagu)} max={r.pagu || 1} className="h-1.5 w-full accent-cyan-600" />
+                    <p className="text-xs text-slate-500">{persen(r.realisasi, r.pagu).toFixed(1)}% dari {rp(r.pagu)}, sisa {rp(r.pagu - r.realisasi)}</p>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+          {sortedLaporanRows.length > 0 && (
+            <p className="mt-4 border-t border-slate-200 pt-3 text-sm font-bold">Total realisasi {rp(totalLaporanRealisasi)}{showPagu && ` dari pagu ${rp(totalLaporanPagu)}`}</p>
+          )}
+        </section>
       </div>
-    </div>
-  );
-}
-
-function StatCard({
-  label, value, delta, icon: Icon, color = "blue",
-}: {
-  label: string; value: string; delta?: string; icon: any; color?: "blue" | "emerald" | "cyan" | "amber";
-}) {
-  const colorMap = {
-    blue: "bg-blue-50 text-blue-600",
-    emerald: "bg-emerald-50 text-emerald-600",
-    cyan: "bg-cyan-50 text-cyan-600",
-    amber: "bg-amber-50 text-amber-600",
-  };
-  return (
-    <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-soft hover:shadow-card transition-shadow">
-      <div className="flex items-start justify-between">
-        <p className="text-xs text-slate-500">{label}</p>
-        <div className={`h-8 w-8 rounded-lg flex items-center justify-center ${colorMap[color]}`}>
-          <Icon className="h-4 w-4" strokeWidth={1.75} />
-        </div>
-      </div>
-      <p className="mt-3 font-serif text-2xl text-slate-900">{value}</p>
-      {delta && <p className="mt-2 text-xs font-medium text-emerald-600">{delta}</p>}
     </div>
   );
 }

@@ -21,7 +21,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <div className="flex h-screen overflow-hidden">
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 bg-white/90 backdrop-blur border-b border-slate-200/80 flex items-center justify-between px-4 sm:px-6 shrink-0 relative z-20">
+        <header className="h-16 bg-white/70 backdrop-blur-xl border-b border-brand-100 flex items-center justify-between px-4 sm:px-6 shrink-0 relative z-20">
           <div className="flex items-center gap-3 min-w-0 flex-1">
             <MobileMenuButton />
             <Breadcrumbs />

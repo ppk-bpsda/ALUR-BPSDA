@@ -1,3 +1,4 @@
+import ProgressBar from "@/components/ProgressBar";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
@@ -21,7 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="id">
       <body className={`${jakarta.variable} font-sans antialiased`}>
-        <ToastProvider>{children}</ToastProvider>
+        <ToastProvider><ProgressBar />{children}</ToastProvider>
       </body>
     </html>
   );
