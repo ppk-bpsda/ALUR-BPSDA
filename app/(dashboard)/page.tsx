@@ -208,7 +208,7 @@ export default async function DashboardPage(props: { searchParams: Promise<{ lap
   return (
     <div className="space-y-6">
       <section className="grid items-center gap-6 rounded-3xl bg-gradient-to-br from-ink-950 via-ink-800 to-brand-800 p-6 text-white md:grid-cols-[auto_1fr] md:p-8">
-        <div className="mx-auto grid h-44 w-44 place-items-center rounded-full shadow-[0_0_60px_-12px_#22d3ee]" style={{ background: `conic-gradient(#22d3ee ${Math.min(100, serapan)}%, rgba(255,255,255,.12) 0)` }}>
+        <div className="mx-auto grid h-44 w-44 place-items-center rounded-full shadow-[0_0_60px_-12px_#f9a8d4]" style={{ background: `conic-gradient(#f9a8d4 ${Math.min(100, serapan)}%, rgba(255,255,255,.12) 0)` }}>
           <div className="grid h-36 w-36 place-content-center rounded-full bg-ink-900 text-center">
             <span className="text-3xl font-extrabold tabular-nums">{serapan.toFixed(1)}%</span>
             <span className="text-xs text-brand-200">terserap</span>
@@ -219,7 +219,7 @@ export default async function DashboardPage(props: { searchParams: Promise<{ lap
           <p className="text-sm text-brand-200">Tahapan {tahapanLabel(tahapan)}. Waktu tahun anggaran berjalan {persenWaktu.toFixed(0)}%.</p>
           <dl className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {[["Total pagu", rp(totalPagu)], ["Realisasi", rp(totalRealisasi)], ["Sisa anggaran", rp(totalSisa)], ["Pengajuan bulan ini", String(pengajuanBulanIni ?? 0)]].map(([l, v]) => (
-              <div key={l} className="border-l-2 border-cyan-400 pl-3">
+              <div key={l} className="border-l-2 border-pink-300 pl-3">
                 <dt className="text-xs text-brand-200">{l}</dt>
                 <dd className="break-words text-lg font-bold tabular-nums">{v}</dd>
               </div>
