@@ -40,6 +40,7 @@ export const navGroups: NavGroup[] = [
     items: [
       { icon: FileSpreadsheet, name: "Rekap Realisasi", href: "/rekap", keywords: "rekap laporan realisasi sisa" },
       { icon: BarChart3, name: "Laporan per PPTK / Kegiatan / Waktu", href: "/laporan", keywords: "laporan pptk kegiatan sub kegiatan bulan triwulan" },
+      { icon: BarChart3, name: "Laporan Kinerja Operator", href: "/laporan-kinerja", keywords: "kinerja operator ekinerja bukti dukung" },
     ],
   },
   {
