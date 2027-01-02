@@ -37,6 +37,8 @@ const securityHeaders = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  // Halaman yang baru dibuka dipakai ulang 20 detik supaya pindah menu terasa instan.
+  experimental: { staleTimes: { dynamic: 20 } },
   eslint: {
     // supaya deploy ke Vercel tidak gagal gara-gara warning lint kecil.
     ignoreDuringBuilds: true,

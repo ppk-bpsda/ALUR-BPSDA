@@ -22,33 +22,11 @@ const config: Config = {
       },
       colors: {
         // Identitas merek (tidak berubah).
-        brand: {
-          50: "#f0f9f7",
-          100: "#d6efe9",
-          200: "#aedfd4",
-          300: "#7fc8ba",
-          400: "#4eab9b",
-          500: "#2f8f80",
-          600: "#237469",
-          700: "#205d55",
-          800: "#1d4a45",
-          900: "#1b3e3a",
-        },
-        ink: {
-          700: "#1e2b3a",
-          800: "#152230",
-          900: "#0e1a26",
-          950: "#09121b",
-        },
+        brand: { 50: "#eef2ff", 100: "#e0e7ff", 200: "#c7d2fe", 300: "#a5b4fc", 400: "#818cf8", 500: "#6366f1", 600: "#4f46e5", 700: "#4338ca", 800: "#3730a3", 900: "#312e81" },
+        ink: { 700: "#252a5c", 800: "#171b45", 900: "#0d102f", 950: "#070919" },
         // Aksen citrus: sorotan kecil (indikator aktif, CTA utama sesekali, lencana "baru").
         // Teks di atas aksen selalu ink-900.
-        accent: {
-          200: "#ecfa9e",
-          300: "#e2f66f",
-          400: "#d6f24b",
-          500: "#c3e02a",
-          600: "#9db816",
-        },
+        accent: { 200: "#a5f3fc", 300: "#67e8f9", 400: "#22d3ee", 500: "#06b6d4", 600: "#0891b2" },
         // Permukaan & garis (kanvas sedikit kehijauan, selaras teal).
         canvas: "#f1f6f5",
         surface: { DEFAULT: "#ffffff", muted: "#f6f9f9" },
