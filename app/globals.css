@@ -191,3 +191,22 @@
 @media screen {
   main { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' fill='%23f472b6' fill-opacity='.13'%3E%3Cellipse cx='60' cy='46' rx='7' ry='13' transform='rotate(0 60 60)'/%3E%3Cellipse cx='60' cy='46' rx='7' ry='13' transform='rotate(72 60 60)'/%3E%3Cellipse cx='60' cy='46' rx='7' ry='13' transform='rotate(144 60 60)'/%3E%3Cellipse cx='60' cy='46' rx='7' ry='13' transform='rotate(216 60 60)'/%3E%3Cellipse cx='60' cy='46' rx='7' ry='13' transform='rotate(288 60 60)'/%3E%3C/svg%3E"); }
 }
+
+/* Keterbacaan: ukuran dan kontras huruf (hanya layar, dokumen cetak tidak berubah) */
+@media screen {
+  html { font-size: 16.5px; }
+  body { color: #1e1b24; -webkit-font-smoothing: auto; }
+  main .text-xs, header .text-xs { font-size: .82rem; line-height: 1.25rem; }
+  main [class*="text-[10"], main [class*="text-[11"] { font-size: .8rem; }
+  main .text-slate-300, main .card .text-slate-400, main table .text-slate-400, main .text-slate-400, header .text-slate-400 { color: #475569; }
+  main .text-slate-500, header .text-slate-500 { color: #3f4a5c; }
+  main .text-slate-600, main .text-slate-700 { color: #1f2937; }
+  main .field, main .field-label { color: #111827; }
+  main .field-label { font-weight: 600; }
+  main .field::placeholder { color: #5b6472; }
+  main .page-title { background: none; color: #500724; }
+  main table thead th { color: #500724; font-weight: 700; }
+  /* Latar gelap: teks dibuat terang */
+  aside [class*="text-slate-"], aside [class*="text-brand-"], aside [class*="text-white/"] { color: #fce7f3; }
+  main [class*="from-ink-"] [class*="text-slate-"] { color: #fce7f3; }
+}

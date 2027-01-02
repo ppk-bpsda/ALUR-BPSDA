@@ -5,7 +5,7 @@ import { getPeriode } from "@/lib/periode";
 import { simpanPenugasan } from "./actions";
 import Tombol from "./Tombol";
 
-export default async function Page(props: { searchParams: Promise<{ operator?: string; bulan?: string; galat?: string }> }) {
+export default async function Page(props: { searchParams: Promise<{ operator?: string; periode?: string; galat?: string }> }) {
   const sp = await props.searchParams;
   const { tahun } = await getPeriode();
   const db = await createClient();
@@ -25,13 +25,16 @@ export default async function Page(props: { searchParams: Promise<{ operator?: s
   const nama = orang?.nama || orang?.username || "-";
   const dibatasi = ops.data.some((o) => o.user_id === id);
   const milik = (tugas.data ?? []).filter((t) => t.user_id === id);
-  const bulan = /^\d{4}-(0[1-9]|1[0-2])$/.test(sp.bulan ?? "") ? sp.bulan! : new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }).slice(0, 7);
-  const [y, m] = bulan.split("-").map(Number);
-
+  const kini = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+  const twKini = Number(kini.slice(0, 4)) === tahun ? String(Math.ceil(Number(kini.slice(5, 7)) / 3)) : "tahunan";
+  const periode = ["1", "2", "3", "4", "tahunan"].includes(sp.periode ?? "") ? sp.periode! : twKini;
+  const tw = Number(periode) || 0; // 0 = tahunan
+  const batas = (bulanKe: number) => new Date(Date.UTC(tahun, bulanKe, 1)).toISOString().slice(0, 10);
+  const ROMAWI = ["I", "II", "III", "IV"];
   const semua = await ambilSemua<any>((a, b) =>
     db.from("pengajuan_belanja")
       .select("id, tanggal, nomor_bukti, nomor_nota_dinas, uraian_kegiatan, jumlah_pengajuan, dpa:dpa!inner(pptk_id, pptk:pejabat_skpd(nama), rekening:rekening_belanja(sub_kegiatan_id, sub_kegiatan:sub_kegiatan(nama_sub_kegiatan)))")
-      .gte("tanggal", `${bulan}-01`).lt("tanggal", new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10))
+      .gte("tanggal", batas(tw ? (tw - 1) * 3 : 0)).lt("tanggal", batas(tw ? tw * 3 : 12))
       .order("tanggal").order("id").range(a, b));
   const data = semua.filter((p) => !dibatasi || milik.some((t) => t.pptk_id === p.dpa?.pptk_id || t.sub_kegiatan_id === p.dpa?.rekening?.sub_kegiatan_id));
   const baris = data.map((p, i) => ({
@@ -44,7 +47,11 @@ export default async function Page(props: { searchParams: Promise<{ operator?: s
     "Nilai (Rp)": Number(p.jumlah_pengajuan || 0),
   }));
   const namaPptk = (pptk.data ?? []).filter((p) => milik.some((t) => t.pptk_id === p.id)).map((p) => p.nama);
-  const label = new Date(y, m - 1).toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+  const label = tw ? `Triwulan ${ROMAWI[tw - 1]} Tahun ${tahun}` : `Tahun ${tahun}`;
+  const rekap = (tw ? [tw] : [1, 2, 3, 4]).map((q) => {
+    const isi = data.filter((p) => Math.ceil(Number(String(p.tanggal).slice(5, 7)) / 3) === q);
+    return { q, jumlah: isi.length, nilai: isi.reduce((n, p) => n + Number(p.jumlah_pengajuan || 0), 0) };
+  });
   const kolom = ["No", "Tanggal", "Nomor Dokumen", "Uraian Pekerjaan", "Sub Kegiatan", "PPTK", "Nilai (Rp)"] as const;
 
   return (
@@ -57,22 +64,29 @@ export default async function Page(props: { searchParams: Promise<{ operator?: s
               {akun.data?.map((a) => <option key={a.id} value={a.id}>{a.nama || a.username}</option>)}
             </select>
           )}
-          <input type="month" name="bulan" defaultValue={bulan} className="field !w-auto" />
+          <select name="periode" defaultValue={periode} key={periode} className="field !w-auto">
+            {ROMAWI.map((r, i) => <option key={r} value={i + 1}>Triwulan {r}</option>)}
+            <option value="tahunan">Tahunan</option>
+          </select>
           <button className="btn-secondary">Tampilkan</button>
         </form>
       </div>
       {sp.galat && <p className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800 print:hidden">{sp.galat}</p>}
-      <Tombol baris={baris} nama={`bukti-kinerja-${bulan}-${nama.replace(/\W+/g, "-")}`} />
+      <Tombol baris={baris} nama={`bukti-kinerja-${tahun}-${tw ? `TW${tw}` : "tahunan"}-${nama.replace(/\W+/g, "-")}`} />
 
       <section className="card p-5 print:border-0 print:p-0 print:shadow-none">
         <h2 className="text-center font-bold uppercase">Bukti Dukung Kinerja, {label}</h2>
         <p className="mt-3 text-sm">Nama: {nama}<br />Penugasan PPTK: {namaPptk.join(", ") || (dibatasi ? "Sub kegiatan tertentu / belum ada" : "Admin (semua data)")}<br />Jumlah dokumen: {baris.length}</p>
+        <table className="mt-3 text-xs">
+          <thead><tr>{["Triwulan", "Jumlah dokumen", "Nilai (Rp)"].map((k) => <th key={k} className="border p-2 text-left">{k}</th>)}</tr></thead>
+          <tbody>{rekap.map((r) => <tr key={r.q}><td className="border p-2">{ROMAWI[r.q - 1]}</td><td className="border p-2 text-right">{r.jumlah}</td><td className="border p-2 text-right">{formatRupiah(r.nilai)}</td></tr>)}</tbody>
+        </table>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full text-xs">
             <thead><tr>{kolom.map((k) => <th key={k} className="border p-2 text-left">{k}</th>)}</tr></thead>
             <tbody>
               {baris.map((b) => <tr key={b.No}>{kolom.map((k) => <td key={k} className="border p-2 align-top">{k === "Nilai (Rp)" ? formatRupiah(b[k]) : b[k]}</td>)}</tr>)}
-              {!baris.length && <tr><td colSpan={7} className="border p-4 text-center">Tidak ada dokumen pada bulan ini.</td></tr>}
+              {!baris.length && <tr><td colSpan={7} className="border p-4 text-center">Tidak ada dokumen pada periode ini.</td></tr>}
             </tbody>
           </table>
         </div>
